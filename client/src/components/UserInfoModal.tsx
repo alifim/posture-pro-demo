@@ -93,6 +93,9 @@ export default function UserInfoModal({ isOpen, onSubmit, onClose }: UserInfoMod
     setName('');
     setGoal('');
     setExperience('');
+    if (onClose) {
+      onClose();
+    }
   };
 
   const handleDialogOpenChange = (open: boolean) => {
