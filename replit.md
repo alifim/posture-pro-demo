@@ -4,6 +4,14 @@
 
 PosturePro is a React-based web application that provides AI-powered fitness form analysis. Users upload photos of themselves performing exercises, and the application uses Google's Gemini AI to analyze their posture, identify mistakes, and provide actionable corrections. The app features a cyberpunk fitness aesthetic with a dark mode interface, neon green accents, and data-driven visualizations.
 
+## Recent Updates (Session: Pricing & Feedback)
+
+- **Pricing Page**: Added Pro Tier pricing page with $20/month plan, featuring unlimited AI analysis, detailed biomechanics reports, history tracking, and priority support
+- **Feedback Modal**: Implemented exit-intent feedback modal that collects user feedback when declining the Pro subscription with 4 selectable reasons
+- **Confetti Effect**: Added celebratory confetti animation when users unlock Pro membership
+- **Server-side API Key**: Removed client-side API key management; Gemini API key now provided via GEMINI_API_KEY secret environment variable
+- **Simplified UX**: Users no longer need to provide their own API key - seamless analysis without configuration
+
 ## User Preferences
 
 Preferred communication style: Simple, everyday language.
@@ -26,13 +34,18 @@ Preferred communication style: Simple, everyday language.
 **State Management**
 - TanStack Query (React Query) for server state management and API caching
 - Local state via React hooks (useState, useEffect, useCallback)
-- LocalStorage for persisting user API keys client-side
+- LocalStorage for persisting Pro membership status
+
+**Pages & Routing**
+- Home page: Hero section with demo/upload options, image upload, analysis results
+- Pricing page: Pro Tier subscription card with features and CTA
+- Feedback Modal: Exit-intent modal with four feedback options
 
 **Key Design Decisions**
 - Custom color system using CSS variables for theming (primary color: neon green)
 - Responsive design with mobile-first approach
 - Path aliases (@/, @shared, @assets) for clean imports
-- Component examples directory for development and testing
+- Simplified navbar without API key settings (server-managed)
 
 ### Backend Architecture
 
@@ -41,12 +54,13 @@ Preferred communication style: Simple, everyday language.
 - HTTP server using Node's built-in `http` module
 - Development mode uses Vite middleware for hot module replacement
 - Production mode serves pre-built static assets from dist/public
+- Request body limit increased to 50MB to support large image uploads
 
 **API Structure**
 - RESTful API endpoint: POST /api/analyze
 - Request validation using Zod schemas
 - Error handling with standardized error codes and HTTP status mapping
-- Support for user-provided API keys via request body
+- Server-side Gemini API key management (no user-provided keys)
 
 **Build System**
 - esbuild for server-side bundling (reduces cold start times)
@@ -55,7 +69,7 @@ Preferred communication style: Simple, everyday language.
 
 **Key Design Decisions**
 - Stateless server design - no session management required
-- API key passed per-request rather than server-side storage
+- API key managed via GEMINI_API_KEY environment variable
 - In-memory storage interface (IStorage) prepared but not currently used
 - Modular route registration pattern for scalability
 
@@ -71,6 +85,7 @@ Preferred communication style: Simple, everyday language.
 - Database schema exists but is not actively used in the application
 - In-memory storage implementation (MemStorage) available for future user management
 - Storage abstraction layer (IStorage interface) allows for easy database integration
+- Pro status stored in localStorage (client-side mock for demo purposes)
 
 **Key Design Decisions**
 - Database prepared for future authentication/user features
@@ -84,6 +99,7 @@ Preferred communication style: Simple, everyday language.
 - @google/genai SDK for API communication
 - Base64 image encoding for API requests
 - Structured JSON response format enforced via prompts
+- API key stored securely in GEMINI_API_KEY environment variable
 
 **Development Tools**
 - Replit-specific plugins for development environment (cartographer, dev banner, runtime error overlay)
@@ -97,13 +113,15 @@ Preferred communication style: Simple, everyday language.
 - Embla Carousel for carousel functionality (if needed)
 
 **Key Integration Decisions**
-- API keys are user-provided and stored in browser localStorage (no server-side key management)
+- API key stored server-side in environment variables for security
 - Each API request creates a new Gemini client instance to avoid key caching issues
-- Support for both environment variable and user-provided API keys
 - Error handling maps Gemini API errors to user-friendly messages
+- Support for demo mode with mock analysis results
 
 **Error Code Mapping**
 - INVALID_API_KEY → 401 Unauthorized
+- MISSING_API_KEY → 400 Bad Request
 - QUOTA_EXCEEDED → 429 Too Many Requests
 - CONTENT_BLOCKED → 400 Bad Request
-- Generic errors → 500 Internal Server Error
+- VALIDATION_ERROR → 400 Bad Request
+- SERVER_ERROR → 500 Internal Server Error
