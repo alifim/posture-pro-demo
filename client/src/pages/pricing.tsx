@@ -126,6 +126,7 @@ export default function Pricing() {
       <UserInfoModal
         isOpen={showUserInfoModal}
         onSubmit={handleUserInfoSubmit}
+        onClose={() => setShowUserInfoModal(false)}
       />
 
       {showConfetti && (

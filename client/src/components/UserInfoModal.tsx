@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
+import { X } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
@@ -20,6 +21,7 @@ import { useToast } from '@/hooks/use-toast';
 interface UserInfoModalProps {
   isOpen: boolean;
   onSubmit: (info: { email: string; name: string; fitnessGoal: string; currentExperience: string }) => void;
+  onClose?: () => void;
 }
 
 const fitnessGoals = [
@@ -36,7 +38,7 @@ const experienceLevels = [
   { value: 'advanced', label: 'Advanced (3+ years)' },
 ];
 
-export default function UserInfoModal({ isOpen, onSubmit }: UserInfoModalProps) {
+export default function UserInfoModal({ isOpen, onSubmit, onClose }: UserInfoModalProps) {
   const [email, setEmail] = useState('');
   const [name, setName] = useState('');
   const [goal, setGoal] = useState('');
@@ -85,9 +87,27 @@ export default function UserInfoModal({ isOpen, onSubmit }: UserInfoModalProps) 
     }
   };
 
+  const handleClose = () => {
+    setEmail('');
+    setName('');
+    setGoal('');
+    setExperience('');
+    if (onClose) {
+      onClose();
+    }
+  };
+
   return (
-    <Dialog open={isOpen}>
+    <Dialog open={isOpen} onOpenChange={handleClose}>
       <DialogContent className="sm:max-w-md" data-testid="user-info-modal">
+        <button
+          onClick={handleClose}
+          className="absolute right-4 top-4 rounded-sm opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none data-[state=open]:bg-accent data-[state=open]:text-muted-foreground"
+          data-testid="button-close-user-info"
+        >
+          <X className="h-4 w-4" />
+          <span className="sr-only">Close</span>
+        </button>
         <DialogHeader>
           <DialogTitle className="text-xl">Quick Info</DialogTitle>
           <DialogDescription>
@@ -160,14 +180,24 @@ export default function UserInfoModal({ isOpen, onSubmit }: UserInfoModalProps) 
           </div>
         </div>
 
-        <Button
-          onClick={handleSubmit}
-          disabled={isLoading}
-          className="w-full"
-          data-testid="button-continue"
-        >
-          {isLoading ? 'Saving...' : 'Continue to Pricing'}
-        </Button>
+        <div className="flex flex-col gap-2">
+          <Button
+            onClick={handleSubmit}
+            disabled={isLoading}
+            className="w-full"
+            data-testid="button-continue"
+          >
+            {isLoading ? 'Saving...' : 'Continue to Pricing'}
+          </Button>
+          <Button
+            onClick={handleClose}
+            variant="outline"
+            className="w-full"
+            data-testid="button-skip-user-info"
+          >
+            Skip for Now
+          </Button>
+        </div>
       </DialogContent>
     </Dialog>
   );
