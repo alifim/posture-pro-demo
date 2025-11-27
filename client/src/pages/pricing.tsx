@@ -22,8 +22,9 @@ export default function Pricing() {
   const [showConfetti, setShowConfetti] = useState(false);
   const [confettiPieces, setConfettiPieces] = useState<ConfettiPiece[]>([]);
   const [showFeedbackModal, setShowFeedbackModal] = useState(false);
-  const [showUserInfoModal, setShowUserInfoModal] = useState(true);
+  const [showUserInfoModal, setShowUserInfoModal] = useState(false);
   const [hasInteracted, setHasInteracted] = useState(false);
+  const [pendingAction, setPendingAction] = useState<'pro' | 'feedback' | null>(null);
   const { toast } = useToast();
   const [, setLocation] = useLocation();
 
@@ -49,7 +50,17 @@ export default function Pricing() {
     return pieces;
   }, []);
 
-  const handleUnlockPro = async () => {
+  const handleUnlockPro = () => {
+    setPendingAction('pro');
+    setShowUserInfoModal(true);
+  };
+
+  const handleNoThanks = () => {
+    setPendingAction('feedback');
+    setShowUserInfoModal(true);
+  };
+
+  const completePro = async () => {
     setIsPro(true);
     localStorage.setItem('posturepro_is_pro', 'true');
     setConfettiPieces(generateConfetti());
@@ -78,11 +89,6 @@ export default function Pricing() {
     }, 4000);
   };
 
-  const handleNoThanks = () => {
-    setShowFeedbackModal(true);
-    setHasInteracted(true);
-  };
-
   const handleFeedbackSubmit = async (feedback: string) => {
     console.log('Feedback submitted:', feedback);
     try {
@@ -104,8 +110,32 @@ export default function Pricing() {
     });
   };
 
-  const handleUserInfoSubmit = () => {
+  const handleUserInfoSubmit = async () => {
     setShowUserInfoModal(false);
+    setHasInteracted(true);
+    
+    // Execute pending action after user info is collected
+    if (pendingAction === 'pro') {
+      await completePro();
+    } else if (pendingAction === 'feedback') {
+      setShowFeedbackModal(true);
+    }
+    
+    setPendingAction(null);
+  };
+
+  const handleUserInfoClose = () => {
+    setShowUserInfoModal(false);
+    setHasInteracted(true);
+    
+    // Execute pending action even if user skipped info
+    if (pendingAction === 'pro') {
+      completePro();
+    } else if (pendingAction === 'feedback') {
+      setShowFeedbackModal(true);
+    }
+    
+    setPendingAction(null);
   };
 
   useEffect(() => {
@@ -126,7 +156,7 @@ export default function Pricing() {
       <UserInfoModal
         isOpen={showUserInfoModal}
         onSubmit={handleUserInfoSubmit}
-        onClose={() => setShowUserInfoModal(false)}
+        onClose={handleUserInfoClose}
       />
 
       {showConfetti && (
