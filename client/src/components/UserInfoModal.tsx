@@ -180,24 +180,14 @@ export default function UserInfoModal({ isOpen, onSubmit, onClose }: UserInfoMod
           </div>
         </div>
 
-        <div className="flex flex-col gap-2">
-          <Button
-            onClick={handleSubmit}
-            disabled={isLoading}
-            className="w-full"
-            data-testid="button-continue"
-          >
-            {isLoading ? 'Saving...' : 'Continue to Pricing'}
-          </Button>
-          <Button
-            onClick={handleClose}
-            variant="outline"
-            className="w-full"
-            data-testid="button-skip-user-info"
-          >
-            Skip for Now
-          </Button>
-        </div>
+        <Button
+          onClick={handleSubmit}
+          disabled={isLoading}
+          className="w-full"
+          data-testid="button-continue"
+        >
+          {isLoading ? 'Saving...' : 'Continue to Pricing'}
+        </Button>
       </DialogContent>
     </Dialog>
   );
