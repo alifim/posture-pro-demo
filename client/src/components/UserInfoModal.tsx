@@ -87,21 +87,25 @@ export default function UserInfoModal({ isOpen, onSubmit, onClose }: UserInfoMod
     }
   };
 
-  const handleClose = () => {
+  const handleCloseModal = () => {
+    // Just close the modal without proceeding to next flow
     setEmail('');
     setName('');
     setGoal('');
     setExperience('');
-    if (onClose) {
-      onClose();
+  };
+
+  const handleDialogOpenChange = (open: boolean) => {
+    if (!open) {
+      handleCloseModal();
     }
   };
 
   return (
-    <Dialog open={isOpen} onOpenChange={handleClose}>
+    <Dialog open={isOpen} onOpenChange={handleDialogOpenChange}>
       <DialogContent className="sm:max-w-md" data-testid="user-info-modal">
         <button
-          onClick={handleClose}
+          onClick={handleCloseModal}
           className="absolute right-4 top-4 rounded-sm opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none data-[state=open]:bg-accent data-[state=open]:text-muted-foreground"
           data-testid="button-close-user-info"
         >
