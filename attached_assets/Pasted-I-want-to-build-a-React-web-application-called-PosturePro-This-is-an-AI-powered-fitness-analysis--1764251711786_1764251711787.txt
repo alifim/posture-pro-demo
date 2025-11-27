@@ -1,0 +1,72 @@
+I want to build a React web application called "PosturePro".
+This is an AI-powered fitness analysis tool where users upload a photo of themselves performing an exercise, and the AI analyzes their form.
+
+Tech Stack
+
+Framework: React (Vite)
+
+Styling: Tailwind CSS
+
+Icons: Lucide-React
+
+AI Integration: Google Gemini API (gemini-1.5-flash)
+
+Core User Flow
+
+Landing View: A clean, modern hero section explaining the app. "Upload your workout photo for instant form correction."
+
+API Key Input: A subtle input or modal to allow the user to enter their own Gemini API Key to make the app functional. Save this to local storage.
+
+Upload Zone: A drag-and-drop area for images.
+
+Analysis State: A skeleton loader or progress bar while the AI analyzes.
+
+Results View: A two-column layout:
+
+Left: The user's uploaded image.
+
+Right: The analysis dashboard.
+
+Specific Features & Logic
+
+1. The Analysis Logic (Gemini Integration):
+Create a service to handle the API call to Google Gemini.
+
+Convert the uploaded image to Base64.
+
+Send the image with a prompt asking for a JSON response.
+
+The prompt sent to Gemini should be:
+"Analyze this fitness photo. Identify the exercise being performed. Detect any posture mistakes. Provide a score out of 10. List specific actionable corrections. Return ONLY valid JSON in this format: { exerciseName: string, score: number, goodPoints: string[], badPoints: string[], correctionSummary: string }."
+
+2. The Visuals (UI/UX):
+
+Theme: Dark mode, "Cyberpunk Fitness" aesthetic (black, dark greys, neon green accents).
+
+The Image: When the result comes back, display the user's image.
+
+Annotation Simulation: Since we can't easily draw on the canvas via LLM yet, use CSS markers or an SVG overlay if possible, otherwise just clearly list the errors next to the image.
+
+Score Card: Display the 1-10 score in a large, circular progress indicator. Red for low scores, Green for high scores.
+
+3. Components Needed:
+
+Navbar: Simple logo and API Key settings.
+
+ImageUploader: Drag and drop functionality.
+
+AnalysisResult: The dashboard displaying the JSON data.
+
+RecommendationCard: Individual cards for each "bad point" detected.
+
+4. Error Handling:
+
+Handle cases where the image is not a workout photo (AI should return an error message).
+
+Handle invalid API keys.
+
+5. Mock Data:
+
+If the user hasn't put in an API key yet, allow them to click a "Try Demo" button that loads a hardcoded sample response and a placeholder image so I can see the UI immediately.
+
+Please build the complete application structure.
