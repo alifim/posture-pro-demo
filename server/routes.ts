@@ -20,6 +20,17 @@ const pricingInteractionSchema = z.object({
   feedbackReason: z.string().optional(),
 });
 
+// In-memory storage for user interactions
+const userInteractions: Array<{
+  email: string;
+  name: string;
+  fitnessGoal: string;
+  currentExperience: string;
+  proPlanClicked?: boolean;
+  feedbackReason?: string;
+  timestamp: string;
+}> = [];
+
 export async function registerRoutes(
   httpServer: Server,
   app: Express
@@ -99,8 +110,17 @@ export async function registerRoutes(
 
       const { email, name, fitnessGoal, currentExperience } = parsed.data;
       
-      // Store in memory for now (can be extended to database)
-      console.log("User info saved:", { email, name, fitnessGoal, currentExperience });
+      // Store in memory
+      const interaction = {
+        email,
+        name,
+        fitnessGoal,
+        currentExperience,
+        timestamp: new Date().toISOString(),
+      };
+      
+      userInteractions.push(interaction);
+      console.log("User info saved:", interaction);
       
       return res.json({ success: true });
     } catch (error) {
@@ -126,7 +146,15 @@ export async function registerRoutes(
 
       const { proPlanClicked, feedbackReason } = parsed.data;
       
-      // Log interaction
+      // Update the latest interaction with pricing action
+      if (userInteractions.length > 0) {
+        const lastInteraction = userInteractions[userInteractions.length - 1];
+        lastInteraction.proPlanClicked = proPlanClicked;
+        if (feedbackReason) {
+          lastInteraction.feedbackReason = feedbackReason;
+        }
+      }
+      
       console.log("Pricing interaction:", { proPlanClicked, feedbackReason });
       
       return res.json({ success: true });
@@ -134,6 +162,46 @@ export async function registerRoutes(
       console.error("Pricing interaction error:", error);
       return res.status(500).json({ 
         message: "Failed to log interaction",
+        code: "SERVER_ERROR"
+      });
+    }
+  });
+
+  // GET /api/export-csv - Export user interactions as CSV
+  app.get("/api/export-csv", async (req, res) => {
+    try {
+      if (userInteractions.length === 0) {
+        return res.status(200).json({ message: "No data to export" });
+      }
+
+      // Create CSV header
+      const headers = ["Email", "Name", "Fitness Goal", "Experience Level", "Pro Plan Clicked", "Feedback Reason", "Timestamp"];
+      
+      // Create CSV rows
+      const rows = userInteractions.map((interaction) => [
+        `"${interaction.email.replace(/"/g, '""')}"`,
+        `"${interaction.name.replace(/"/g, '""')}"`,
+        `"${interaction.fitnessGoal.replace(/"/g, '""')}"`,
+        `"${interaction.currentExperience.replace(/"/g, '""')}"`,
+        interaction.proPlanClicked !== undefined ? interaction.proPlanClicked : "",
+        `"${(interaction.feedbackReason || "").replace(/"/g, '""')}"`,
+        interaction.timestamp,
+      ]);
+      
+      // Combine headers and rows
+      const csvContent = [
+        headers.join(","),
+        ...rows.map((row) => row.join(",")),
+      ].join("\n");
+      
+      // Send CSV file
+      res.setHeader("Content-Type", "text/csv; charset=utf-8");
+      res.setHeader("Content-Disposition", "attachment; filename=user-interactions.csv");
+      res.send(csvContent);
+    } catch (error) {
+      console.error("CSV export error:", error);
+      return res.status(500).json({ 
+        message: "Failed to export CSV",
         code: "SERVER_ERROR"
       });
     }
