@@ -126,15 +126,7 @@ export default function Pricing() {
 
   const handleUserInfoClose = () => {
     setShowUserInfoModal(false);
-    setHasInteracted(true);
-    
-    // Execute pending action even if user skipped info
-    if (pendingAction === 'pro') {
-      completePro();
-    } else if (pendingAction === 'feedback') {
-      setShowFeedbackModal(true);
-    }
-    
+    // Just close the modal without executing pending action
     setPendingAction(null);
   };
 
