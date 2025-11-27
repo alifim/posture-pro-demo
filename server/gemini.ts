@@ -12,13 +12,12 @@ export interface AnalysisResult {
 }
 
 export async function analyzeWorkoutForm(
-  base64Image: string,
-  apiKey?: string
+  base64Image: string
 ): Promise<AnalysisResult> {
-  const key = apiKey || process.env.GEMINI_API_KEY;
+  const key = process.env.GEMINI_API_KEY;
   
   if (!key) {
-    throw new Error("MISSING_API_KEY:Gemini API key is required. Please add your API key in settings.");
+    throw new Error("SERVER_ERROR:Gemini API key is not configured on the server.");
   }
 
   // Create a new client instance for each request to avoid key caching issues

@@ -1,4 +1,4 @@
-import { useState, useRef, useCallback, useEffect } from 'react';
+import { useState, useRef, useCallback } from 'react';
 import { ArrowLeft, Upload } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
@@ -22,27 +22,11 @@ interface ErrorState {
 
 export default function Home() {
   const [view, setView] = useState<ViewState>('hero');
-  const [apiKey, setApiKey] = useState('');
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
   const [analysisResult, setAnalysisResult] = useState<AnalysisResultType | null>(null);
   const [errorState, setErrorState] = useState<ErrorState>({ title: '', message: '' });
   const uploadSectionRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
-
-  useEffect(() => {
-    const savedKey = localStorage.getItem('gemini_api_key');
-    if (savedKey) setApiKey(savedKey);
-  }, []);
-
-  const handleApiKeyChange = useCallback((key: string) => {
-    setApiKey(key);
-    if (key) {
-      localStorage.setItem('gemini_api_key', key);
-      toast({ title: 'API Key Saved', description: 'Your API key has been saved locally.' });
-    } else {
-      localStorage.removeItem('gemini_api_key');
-    }
-  }, [toast]);
 
   const handleUploadClick = useCallback(() => {
     setView('upload');
@@ -69,15 +53,6 @@ export default function Home() {
   const handleAnalyze = useCallback(async () => {
     if (!selectedImage) return;
     
-    if (!apiKey) {
-      toast({
-        title: 'API Key Required',
-        description: 'Please add your Gemini API key in settings to analyze images.',
-        variant: 'destructive',
-      });
-      return;
-    }
-    
     setView('loading');
     
     try {
@@ -85,8 +60,7 @@ export default function Home() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ 
-          image: selectedImage,
-          apiKey: apiKey 
+          image: selectedImage
         }),
       });
       
@@ -136,7 +110,7 @@ export default function Home() {
       setErrorState(errorInfo);
       setView('error');
     }
-  }, [selectedImage, apiKey, toast]);
+  }, [selectedImage, toast]);
 
   const handleReset = useCallback(() => {
     setView('hero');
@@ -152,7 +126,7 @@ export default function Home() {
 
   return (
     <div className="min-h-screen bg-background">
-      <Navbar apiKey={apiKey} onApiKeyChange={handleApiKeyChange} />
+      <Navbar />
       
       {view === 'hero' && (
         <HeroSection onUploadClick={handleUploadClick} onDemoClick={handleDemoClick} />

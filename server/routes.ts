@@ -5,7 +5,6 @@ import { z } from "zod";
 
 const analyzeRequestSchema = z.object({
   image: z.string().min(1, "Image is required"),
-  apiKey: z.string().optional(),
 });
 
 export async function registerRoutes(
@@ -25,10 +24,10 @@ export async function registerRoutes(
         });
       }
 
-      const { image, apiKey } = parsed.data;
+      const { image } = parsed.data;
       
-      // Use provided API key or fall back to environment variable
-      const result = await analyzeWorkoutForm(image, apiKey);
+      // Use environment variable API key
+      const result = await analyzeWorkoutForm(image);
       
       return res.json(result);
     } catch (error) {
