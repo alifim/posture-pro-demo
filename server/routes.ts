@@ -2,9 +2,22 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { analyzeWorkoutForm } from "./gemini";
 import { z } from "zod";
+import { insertPricingInteractionSchema } from "@shared/schema";
 
 const analyzeRequestSchema = z.object({
   image: z.string().min(1, "Image is required"),
+});
+
+const userInfoSchema = z.object({
+  email: z.string().email(),
+  name: z.string().min(1),
+  fitnessGoal: z.string().min(1),
+  currentExperience: z.string().min(1),
+});
+
+const pricingInteractionSchema = z.object({
+  proPlanClicked: z.boolean().optional(),
+  feedbackReason: z.string().optional(),
 });
 
 export async function registerRoutes(
@@ -67,6 +80,60 @@ export async function registerRoutes(
       
       return res.status(500).json({ 
         message: "Failed to analyze image. Please try again.",
+        code: "SERVER_ERROR"
+      });
+    }
+  });
+
+  // POST /api/user-info - Save user information
+  app.post("/api/user-info", async (req, res) => {
+    try {
+      const parsed = userInfoSchema.safeParse(req.body);
+      
+      if (!parsed.success) {
+        return res.status(400).json({ 
+          message: parsed.error.errors[0]?.message || "Invalid request",
+          code: "VALIDATION_ERROR"
+        });
+      }
+
+      const { email, name, fitnessGoal, currentExperience } = parsed.data;
+      
+      // Store in memory for now (can be extended to database)
+      console.log("User info saved:", { email, name, fitnessGoal, currentExperience });
+      
+      return res.json({ success: true });
+    } catch (error) {
+      console.error("User info error:", error);
+      return res.status(500).json({ 
+        message: "Failed to save user information",
+        code: "SERVER_ERROR"
+      });
+    }
+  });
+
+  // POST /api/pricing-interaction - Log pricing page interactions
+  app.post("/api/pricing-interaction", async (req, res) => {
+    try {
+      const parsed = pricingInteractionSchema.safeParse(req.body);
+      
+      if (!parsed.success) {
+        return res.status(400).json({ 
+          message: parsed.error.errors[0]?.message || "Invalid request",
+          code: "VALIDATION_ERROR"
+        });
+      }
+
+      const { proPlanClicked, feedbackReason } = parsed.data;
+      
+      // Log interaction
+      console.log("Pricing interaction:", { proPlanClicked, feedbackReason });
+      
+      return res.json({ success: true });
+    } catch (error) {
+      console.error("Pricing interaction error:", error);
+      return res.status(500).json({ 
+        message: "Failed to log interaction",
         code: "SERVER_ERROR"
       });
     }

@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
 import FeedbackModal from '@/components/FeedbackModal';
+import UserInfoModal from '@/components/UserInfoModal';
 
 interface ConfettiPiece {
   id: number;
@@ -21,6 +22,7 @@ export default function Pricing() {
   const [showConfetti, setShowConfetti] = useState(false);
   const [confettiPieces, setConfettiPieces] = useState<ConfettiPiece[]>([]);
   const [showFeedbackModal, setShowFeedbackModal] = useState(false);
+  const [showUserInfoModal, setShowUserInfoModal] = useState(true);
   const [hasInteracted, setHasInteracted] = useState(false);
   const { toast } = useToast();
   const [, setLocation] = useLocation();
@@ -47,12 +49,24 @@ export default function Pricing() {
     return pieces;
   }, []);
 
-  const handleUnlockPro = () => {
+  const handleUnlockPro = async () => {
     setIsPro(true);
     localStorage.setItem('posturepro_is_pro', 'true');
     setConfettiPieces(generateConfetti());
     setShowConfetti(true);
     setHasInteracted(true);
+
+    try {
+      await fetch('/api/pricing-interaction', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          proPlanClicked: true,
+        }),
+      });
+    } catch (error) {
+      console.error('Error logging pro plan click:', error);
+    }
 
     toast({
       title: 'Welcome to Pro!',
@@ -69,13 +83,29 @@ export default function Pricing() {
     setHasInteracted(true);
   };
 
-  const handleFeedbackSubmit = (feedback: string) => {
+  const handleFeedbackSubmit = async (feedback: string) => {
     console.log('Feedback submitted:', feedback);
+    try {
+      await fetch('/api/pricing-interaction', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          feedbackReason: feedback,
+          proPlanClicked: false,
+        }),
+      });
+    } catch (error) {
+      console.error('Error logging feedback:', error);
+    }
     setShowFeedbackModal(false);
     toast({
       title: 'Thank you for your feedback!',
       description: 'We appreciate you taking the time to share your thoughts.',
     });
+  };
+
+  const handleUserInfoSubmit = () => {
+    setShowUserInfoModal(false);
   };
 
   useEffect(() => {
@@ -93,6 +123,11 @@ export default function Pricing() {
 
   return (
     <div className="min-h-screen bg-background">
+      <UserInfoModal
+        isOpen={showUserInfoModal}
+        onSubmit={handleUserInfoSubmit}
+      />
+
       {showConfetti && (
         <div className="fixed inset-0 pointer-events-none z-50 overflow-hidden">
           {confettiPieces.map((piece) => (
