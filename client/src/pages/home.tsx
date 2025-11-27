@@ -14,12 +14,18 @@ import heroImage from '@assets/generated_images/athletic_deadlift_dramatic_light
 
 type ViewState = 'hero' | 'upload' | 'loading' | 'result' | 'error';
 
+interface ErrorState {
+  title: string;
+  message: string;
+  code?: string;
+}
+
 export default function Home() {
   const [view, setView] = useState<ViewState>('hero');
   const [apiKey, setApiKey] = useState('');
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
   const [analysisResult, setAnalysisResult] = useState<AnalysisResultType | null>(null);
-  const [errorMessage, setErrorMessage] = useState({ title: '', message: '' });
+  const [errorState, setErrorState] = useState<ErrorState>({ title: '', message: '' });
   const uploadSectionRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
 
@@ -49,6 +55,7 @@ export default function Home() {
     setView('loading');
     setSelectedImage(heroImage);
     
+    // todo: remove mock functionality - simulate demo analysis
     setTimeout(() => {
       setAnalysisResult(mockAnalysisResult);
       setView('result');
@@ -83,19 +90,50 @@ export default function Home() {
         }),
       });
       
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.message || 'Analysis failed');
+      // Handle non-JSON responses
+      const contentType = response.headers.get('content-type');
+      if (!contentType || !contentType.includes('application/json')) {
+        throw new Error('Server returned an unexpected response. Please try again.');
       }
       
-      const result = await response.json();
-      setAnalysisResult(result);
+      const data = await response.json();
+      
+      if (!response.ok) {
+        // Map error codes to user-friendly messages
+        const errorTitles: Record<string, string> = {
+          'INVALID_API_KEY': 'Invalid API Key',
+          'MISSING_API_KEY': 'API Key Required',
+          'QUOTA_EXCEEDED': 'Rate Limit Exceeded',
+          'CONTENT_BLOCKED': 'Content Blocked',
+          'VALIDATION_ERROR': 'Invalid Request',
+          'SERVER_ERROR': 'Analysis Failed',
+        };
+        
+        throw {
+          message: data.message || 'Analysis failed',
+          code: data.code || 'SERVER_ERROR',
+          title: errorTitles[data.code] || 'Analysis Failed'
+        };
+      }
+      
+      setAnalysisResult(data);
       setView('result');
     } catch (error) {
-      setErrorMessage({
+      let errorInfo: ErrorState = {
         title: 'Analysis Failed',
-        message: error instanceof Error ? error.message : 'Something went wrong. Please try again.',
-      });
+        message: 'Something went wrong. Please try again.',
+        code: 'UNKNOWN'
+      };
+      
+      if (error && typeof error === 'object') {
+        if ('title' in error && 'message' in error) {
+          errorInfo = error as ErrorState;
+        } else if (error instanceof Error) {
+          errorInfo.message = error.message;
+        }
+      }
+      
+      setErrorState(errorInfo);
       setView('error');
     }
   }, [selectedImage, apiKey, toast]);
@@ -104,7 +142,12 @@ export default function Home() {
     setView('hero');
     setSelectedImage(null);
     setAnalysisResult(null);
-    setErrorMessage({ title: '', message: '' });
+    setErrorState({ title: '', message: '' });
+  }, []);
+
+  const handleRetry = useCallback(() => {
+    setView('upload');
+    setErrorState({ title: '', message: '' });
   }, []);
 
   return (
@@ -171,9 +214,9 @@ export default function Home() {
       {view === 'error' && (
         <div className="flex min-h-[60vh] items-center justify-center px-4">
           <ErrorDisplay 
-            title={errorMessage.title} 
-            message={errorMessage.message}
-            onRetry={() => setView('upload')}
+            title={errorState.title} 
+            message={errorState.message}
+            onRetry={handleRetry}
           />
         </div>
       )}
